@@ -30,4 +30,18 @@ export const MINHA_LIVRARIA: AppTemplate = {
   },
 };
 
-export const APP_TEMPLATES: readonly AppTemplate[] = [MINHA_LIVRARIA];
+/** Ateliê (github.com/BrunaSanguini/Atelie): abre a própria janela, então não tem URL nem contrato */
+export const ATELIE: AppTemplate = {
+  label: 'Ateliê',
+  hint: 'Escolha a pasta que tem o Atelie.exe.',
+  entry: {
+    name: 'Ateliê',
+    description: 'Projetos de tricô, crochê e ponto cruz: receitas, materiais, listas e quadros',
+    kind: 'executable',
+    command: 'Atelie.exe',
+    openMode: 'none',
+    color: 'pink',
+  },
+};
+
+export const APP_TEMPLATES: readonly AppTemplate[] = [MINHA_LIVRARIA, ATELIE];
