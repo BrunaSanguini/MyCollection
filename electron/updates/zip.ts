@@ -1,7 +1,9 @@
-import { createWriteStream, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import yauzl from 'yauzl';
+import { plainFs } from './plain-fs';
+
+const { createWriteStream, promises: fs } = plainFs;
 
 /**
  * Extrai um zip para `destination`. Recusa entradas que sairiam da pasta ("../", caminho absoluto)

@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto';
-import { createWriteStream, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -14,7 +13,10 @@ import {
   type UpdateInfo,
   type UpdateProgress,
 } from '../../shared/updates';
+import { plainFs } from './plain-fs';
 import { extractZip } from './zip';
+
+const { createWriteStream, promises: fs } = plainFs;
 
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -41,11 +43,13 @@ interface Release {
   checksumUrl: string;
 }
 
+/** O índice do app.asar tem alguns KB; acima disso, não é um arquivo válido */
+const ASAR_READ_LIMIT = 16 * 1024 * 1024;
 const SHA256_RE = /^[a-f0-9]{64}$/;
 
 /**
  * Atualiza um app pela última release do GitHub: fecha o app, baixa o zip, confere o SHA-256,
- * troca a pasta e abre de novo. Os dados do app (ex.: %USERPROFILE%\.minha-livraria) ficam fora
+ * troca a pasta e abre de novo. Os dados do app (ex.: %USERPROFILE%\.minha-livraria e .atelie) ficam fora
  * da pasta e não são tocados; a versão anterior fica em "<pasta>.anterior" até a próxima.
  */
 export class AppUpdater {
@@ -281,11 +285,42 @@ export class AppUpdater {
   }
 }
 
-/**
- * A versão gravada pelo jpackage em app\<Nome>.cfg (`-Djpackage.app-version=1.1.0`).
- * undefined quando a pasta não é de um app empacotado assim.
- */
+/** A versão do app que está na pasta, ou undefined se não for de um empacotamento conhecido */
 export async function installedVersion(workingDir: string): Promise<string | undefined> {
+  return (await jpackageVersion(workingDir)) ?? (await electronVersion(workingDir));
+}
+
+/**
+ * Electron: o package.json de dentro de resources\app.asar. O arquivo começa com o tamanho do
+ * índice (um JSON com a posição de cada arquivo) e depois vêm os conteúdos, um atrás do outro.
+ */
+async function electronVersion(workingDir: string): Promise<string | undefined> {
+  const file = await fs
+    .open(path.join(workingDir, 'resources', 'app.asar'), 'r')
+    .catch(() => undefined);
+  if (!file) return undefined;
+  try {
+    const read = async (position: number, size: number): Promise<Buffer> => {
+      if (!(size > 0 && size <= ASAR_READ_LIMIT)) throw new Error('app.asar fora do padrão');
+      const { buffer, bytesRead } = await file.read(Buffer.alloc(size), 0, size, position);
+      if (bytesRead !== size) throw new Error('app.asar incompleto');
+      return buffer;
+    };
+    const sizes = await read(0, 16);
+    const index = JSON.parse((await read(16, sizes.readUInt32LE(12))).toString('utf-8'));
+    const entry = index.files['package.json'];
+    const start = 8 + sizes.readUInt32LE(4) + Number(entry.offset);
+    const { version } = JSON.parse((await read(start, entry.size)).toString('utf-8'));
+    return typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version) ? version : undefined;
+  } catch {
+    return undefined;
+  } finally {
+    await file.close();
+  }
+}
+
+/** jpackage (Java): app\<Nome>.cfg, com `-Djpackage.app-version=1.1.0` */
+async function jpackageVersion(workingDir: string): Promise<string | undefined> {
   const appDir = path.join(workingDir, 'app');
   let files: string[];
   try {

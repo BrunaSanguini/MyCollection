@@ -213,3 +213,41 @@ describe('extractZip', () => {
     expect(readFileSync(path.join(root, 'out', 'A', 'b', 'c.txt'), 'utf-8')).toBe('oi');
   });
 });
+
+describe('versão de um app em Electron', () => {
+  /** Um app.asar mínimo, com o package.json depois de outro arquivo */
+  const asar = (packageJson: string): Buffer => {
+    const other = Buffer.from('console.log("á")');
+    const body = Buffer.from(packageJson);
+    const index = Buffer.from(
+      JSON.stringify({
+        files: {
+          'main.js': { size: other.length, offset: '0' },
+          'package.json': { size: body.length, offset: String(other.length) },
+        },
+      }),
+    );
+    const padded = Math.ceil(index.length / 4) * 4;
+    const sizes = Buffer.alloc(16);
+    [4, padded + 8, padded + 4, index.length].forEach((n, i) => sizes.writeUInt32LE(n, i * 4));
+    return Buffer.concat([sizes, index, Buffer.alloc(padded - index.length), other, body]);
+  };
+  const folder = async (content?: Buffer): Promise<string> => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'mc-asar-'));
+    await fs.mkdir(path.join(dir, 'resources'));
+    if (content) await fs.writeFile(path.join(dir, 'resources', 'app.asar'), content);
+    return dir;
+  };
+
+  it('lê o package.json de dentro do app.asar', async () => {
+    const dir = await folder(asar('{"name":"atelie","version":"1.4.0"}'));
+    expect(await installedVersion(dir)).toBe('1.4.0');
+  });
+
+  it('devolve undefined sem o arquivo, ou com ele quebrado', async () => {
+    expect(await installedVersion(await folder())).toBeUndefined();
+    expect(await installedVersion(await folder(Buffer.from('curto')))).toBeUndefined();
+    expect(await installedVersion(await folder(Buffer.alloc(64, 0xff)))).toBeUndefined();
+    expect(await installedVersion(await folder(asar('{"version":"beta"}')))).toBeUndefined();
+  });
+});

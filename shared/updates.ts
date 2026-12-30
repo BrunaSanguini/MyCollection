@@ -19,15 +19,23 @@ export const MINHA_LIVRARIA_RELEASES: ReleaseSource = {
   asset: 'minha-livraria-{version}-windows-x64.zip',
 };
 
+/** Ateliê: as releases de github.com/BrunaSanguini/Atelie */
+export const ATELIE_RELEASES: ReleaseSource = {
+  repo: 'BrunaSanguini/Atelie',
+  asset: 'atelie-{version}-windows-x64.zip',
+};
+
 const MINHA_LIVRARIA_TOKEN_ENV = 'MINHA_LIVRARIA_SHUTDOWN_TOKEN';
 
 /**
- * De onde vêm as versões do app. Os apps cadastrados pelo modelo da Minha Livraria são
- * reconhecidos pelo contrato, sem precisar mexer no library.json de quem já tem o app.
+ * De onde vêm as versões do app. A Minha Livraria é reconhecida pelo contrato e o Ateliê, que não
+ * tem contrato, pelo comando. Assim não é preciso mexer no library.json de quem já tem o app.
  */
 export function releaseSourceOf(app: AppEntry): ReleaseSource | undefined {
   if (app.kind !== 'executable' || !app.workingDir) return undefined;
-  return app.contract?.tokenEnv === MINHA_LIVRARIA_TOKEN_ENV ? MINHA_LIVRARIA_RELEASES : undefined;
+  if (app.contract?.tokenEnv === MINHA_LIVRARIA_TOKEN_ENV) return MINHA_LIVRARIA_RELEASES;
+  // Só o comando sem caminho: aí o executável está na pasta do app, que é a que será trocada
+  return /^"?atelie\.exe"?(\s|$)/i.test(app.command.trim()) ? ATELIE_RELEASES : undefined;
 }
 
 export function assetName(source: ReleaseSource, version: string): string {
