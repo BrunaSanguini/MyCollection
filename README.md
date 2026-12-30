@@ -97,16 +97,16 @@ Porta e token da sessão ficam em `%APPDATA%\My Collection\sessions.json`, apaga
 2. Em **Diretório do projeto**, escolha a pasta que tem o `Atelie.exe` e salve.
 3. **INICIAR** abre o app na janela dele, sem navegador. Fechar a janela deixa o app como parado no hub.
 
-### Atualizar a Minha Livraria
+### Atualizar a Minha Livraria e o Ateliê
 
-O hub lê a versão instalada (`app\MinhaLivraria.cfg`) e procura a última release no GitHub ao abrir e ao salvar o app. Quando há uma versão nova, o destaque mostra **Nova versão X.Y.Z** e o botão **Atualizar**, que:
+O hub lê a versão instalada (`app\MinhaLivraria.cfg` ou `resources\app.asar`) e procura a última release no GitHub ao abrir e ao salvar o app. Quando há uma versão nova, o destaque mostra **Nova versão X.Y.Z** e o botão **Atualizar**, que:
 
-1. fecha o app pelo shutdown, se ele estiver aberto;
+1. fecha o app, se ele estiver aberto (a Minha Livraria, pelo shutdown);
 2. baixa o zip para `%APPDATA%\My Collection\updates` e confere o `.sha256` da release (sem o `.sha256`, ou se não bater, não instala);
 3. extrai ao lado da pasta e troca as duas: a versão anterior fica em `<pasta>.anterior` até a próxima atualização;
 4. abre o app de novo, se ele estava aberto.
 
-Os dados ficam em `%USERPROFILE%\.minha-livraria`, fora da pasta do app, e não são tocados. Se algo falhar antes da troca, a versão que já estava instalada continua lá (e volta a abrir).
+Os dados ficam em `%USERPROFILE%\.minha-livraria` e `%USERPROFILE%\.atelie`, fora da pasta do app, e não são tocados. Se algo falhar antes da troca, a versão que já estava instalada continua lá (e volta a abrir).
 
 ## Testes
 
@@ -149,6 +149,7 @@ electron/
     app-windows.ts         janelas próprias dos apps (sem acesso ao hub)
   updates/
     app-updater.ts         confere a última release, baixa, confere o SHA-256 e troca a pasta
+    plain-fs.ts            fs sem o tratamento do Electron para .asar
     zip.ts                 extrai o zip sem deixar sair da pasta
 src/app/
   core/
@@ -176,4 +177,4 @@ src/app/
 - [x] **Etapa 3** — Launcher real: `child_process` por app, status, parar, logs, abrir janela/navegador
 - [x] **Etapa 4** — Empacotamento (electron-builder), ícones personalizados, configurações, backup
 - [x] **Etapa 5** — Contrato do hub (porta, token, readiness, shutdown), modelo da Minha Livraria e testes
-- [x] **Etapa 6** — Atualizar a Minha Livraria pelo hub (release do GitHub, SHA-256, troca da pasta)
+- [x] **Etapa 6** — Atualizar a Minha Livraria e o Ateliê pelo hub (release do GitHub, SHA-256, troca da pasta)
