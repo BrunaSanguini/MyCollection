@@ -91,6 +91,12 @@ Porta e token da sessão ficam em `%APPDATA%\My Collection\sessions.json`, apaga
 3. Em **Diretório do projeto**, escolha a pasta com o `MinhaLivraria.exe` (ex.: `C:\Apps\MinhaLivraria`) e salve.
 4. **INICIAR** abre o navegador quando o app fica pronto; **PARAR** fecha o app sem perder dados.
 
+### Cadastrar o Ateliê
+
+1. No hub: **Adicionar app → Começar de um modelo → Ateliê**.
+2. Em **Diretório do projeto**, escolha a pasta que tem o `Atelie.exe` e salve.
+3. **INICIAR** abre o app na janela dele, sem navegador. Fechar a janela deixa o app como parado no hub.
+
 ### Atualizar a Minha Livraria
 
 O hub lê a versão instalada (`app\MinhaLivraria.cfg`) e procura a última release no GitHub ao abrir e ao salvar o app. Quando há uma versão nova, o destaque mostra **Nova versão X.Y.Z** e o botão **Atualizar**, que:
@@ -125,7 +131,7 @@ shared/
   library.ts       tipos + validação usados pelo Electron e pelo Angular
   process.ts       estados e eventos de execução
   settings.ts      configurações + validação
-  templates.ts     modelos de apps prontos (Minha Livraria)
+  templates.ts     modelos de apps prontos (Minha Livraria e Ateliê)
   updates.ts       de onde vêm as versões, comparação e andamento da atualização
 build/             ícone do app (icon.svg → icon.png / icon.ico)
 electron-builder.yml  configuração do instalador (NSIS)
